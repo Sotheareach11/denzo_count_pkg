@@ -44,6 +44,8 @@ Two tools in this app:
   2. Combine PDFs ("/combine") - upload INV / PL / Freight PDFs, get them
                                  merged into one PDF, grouped by invoice
                                  number and ordered INV -> PL -> Freight.
+  3. Check Origin ("/origin") - see origin.py (Blueprint): checks Country of Origin
+                                 on invoices + clones of Count PKG / Combine PDFs.
 """
 
 import os
@@ -55,6 +57,7 @@ import shutil
 import threading
 from collections import OrderedDict
 from combinepdf import combine
+from origin import origin_bp
 
 from flask import Flask, request, render_template, send_file, jsonify
 import pdfplumber
@@ -63,6 +66,7 @@ from openpyxl.styles import Font, Alignment, PatternFill
 from openpyxl.utils import get_column_letter
 
 app = Flask(__name__)
+app.register_blueprint(origin_bp)   # Check Origin page -> /origin
 UPLOAD_DIR = os.path.join(os.path.dirname(__file__), "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 

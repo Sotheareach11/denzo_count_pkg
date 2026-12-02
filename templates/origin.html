@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Check Origin - Packing List Tool</title>
+    <style>
+      body { font-family: "Segoe UI", Arial, sans-serif; background: #f4f6fa; margin: 0; padding: 40px 20px; color: #222; }
+      .card { max-width: 900px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 18px rgba(0,0,0,.08); padding: 32px; }
+      .top-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
+      h1 { font-size: 22px; margin-bottom: 4px; color: #1f2d4d; }
+      a.tool-link { font-size: 13px; color: #305496; text-decoration: none; border: 1px solid #305496; border-radius: 6px; padding: 6px 12px; white-space: nowrap; }
+      a.tool-link:hover { background: #305496; color: #fff; }
+      p.subtitle { color: #667; margin-top: 0; margin-bottom: 20px; }
+      .tabs { display: flex; gap: 6px; border-bottom: 2px solid #e2e6ee; margin-bottom: 22px; }
+      .tab-btn { background: none; border: none; padding: 10px 16px; font-size: 15px; color: #667; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+      .tab-btn.active { color: #305496; border-bottom-color: #305496; font-weight: 600; }
+      .panel { display: none; }
+      .panel.active { display: block; }
+      .drop-zone { border: 2px dashed #305496; border-radius: 10px; padding: 24px; text-align: center; color: #305496; background: #f7f9fd; cursor: pointer; }
+      input[type="file"] { display: none; }
+      .file-list { margin-top: 12px; font-size: 14px; color: #333; }
+      .settings { display: flex; gap: 16px; margin-top: 16px; flex-wrap: wrap; }
+      .settings label { font-size: 13px; color: #445; display: flex; flex-direction: column; gap: 4px; }
+      .settings input { padding: 8px 10px; border: 1px solid #c9d6ec; border-radius: 6px; font-size: 14px; width: 200px; }
+      .run-btn { margin-top: 20px; width: 100%; padding: 12px; background: #305496; color: #fff; border: none; border-radius: 8px; font-size: 15px; cursor: pointer; }
+      .run-btn:disabled { background: #9aa8c7; cursor: not-allowed; }
+      .status { margin-top: 14px; font-size: 14px; color: #555; }
+      .download-btn { display: none; margin-top: 20px; width: 100%; box-sizing: border-box; padding: 12px; background: #2e8b57; color: #fff; border-radius: 8px; font-size: 15px; text-align: center; text-decoration: none; }
+      .summary-box { display: none; margin-top: 14px; padding: 14px 16px; background: #eef3fb; border: 1px solid #c9d6ec; border-radius: 8px; font-size: 14px; line-height: 1.6; }
+      .table-wrap { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
+      th, td { border: 1px solid #e2e6ee; padding: 6px 8px; text-align: left; }
+      th { background: #305496; color: #fff; white-space: nowrap; }
+      tr.bad td { background: #fdf0ef; }
+      .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+      .badge.ok { background: #e3f4ea; color: #1e7a45; }
+      .badge.check { background: #fde2e1; color: #b91c1c; }
+      .pdf-block { margin-top: 22px; }
+      .pdf-block h3 { margin-bottom: 6px; color: #1f2d4d; }
+      .details-block { margin-top: 18px; font-size: 13px; background: #f7f9fd; border: 1px solid #e2e6ee; border-radius: 8px; padding: 14px; white-space: pre-line; color: #333; }
+      .err { color: #b91c1c; }
+      .cm-box { margin-top: 16px; border: 2px dashed #8aa0cf; border-radius: 10px; padding: 14px 16px; background: #fbfcff; }
+      .cm-box .cm-title { font-weight: 600; color: #1f2d4d; font-size: 14px; }
+      .cm-box .cm-hint { font-size: 12px; color: #667; margin-top: 2px; }
+      .cm-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+      .cm-pick { background: #fff; color: #305496; border: 1px solid #305496; border-radius: 6px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+      .cm-pick:hover { background: #305496; color: #fff; }
+      .cm-clear { background: none; border: none; color: #b91c1c; font-size: 13px; cursor: pointer; display: none; }
+      #cm-name { font-size: 13px; color: #333; }
+      .badge.warn { background: #fff1d6; color: #9a5b00; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="top-row">
+        <h1>Check Origin</h1>
+        <div>
+          <a class="tool-link" href="/">&larr; PKG Counter</a>
+          <a class="tool-link" href="/combine">Combine PDFs</a>
+        </div>
+      </div>
+      <p class="subtitle">
+        Check the Country of Origin on every invoice line, and use the same
+        Count PKG and Combine PDFs functions from this page.
+      </p>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="check">Check Origin</button>
+        <button class="tab-btn" data-tab="count">Count PKG</button>
+        <button class="tab-btn" data-tab="combine">Combine PDFs</button>
+      </div>
+
+      <!-- ============ Check Origin ============ -->
+      <div class="panel active" id="panel-check">
+        <div class="drop-zone" data-for="check">Click here to select invoice PDF(s)
+          <input type="file" id="input-check" accept="application/pdf" multiple />
+        </div>
+        <ul class="file-list" id="list-check"></ul>
+
+        <div class="cm-box">
+          <div class="cm-title">Casemark Excel (optional)</div>
+          <div class="cm-hint">
+            Upload the casemark workbook (one sheet per invoice with an
+            ORIGIN COUNTRY column). Each invoice line is then compared with
+            the casemark by invoice no., description and qty.
+          </div>
+          <div class="cm-row">
+            <button type="button" class="cm-pick" id="cm-pick">Choose casemark Excel</button>
+            <span id="cm-name">No file selected</span>
+            <button type="button" class="cm-clear" id="cm-clear">Remove</button>
+            <input type="file" id="input-casemark" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+          </div>
+        </div>
+
+  
+        <button class="run-btn" id="btn-check" disabled>Check Origin</button>
+        <div class="status" id="status-check"></div>
+        <div class="summary-box" id="summary-check"></div>
+        <a class="download-btn" id="dl-check" href="#">⬇ Download Origin Report (Excel)</a>
+        <div id="results-check"></div>
+      </div>
+
+      <!-- ============ Count PKG (clone) ============ -->
+      <div class="panel" id="panel-count">
+        <p class="subtitle">
+          Select PDF packing lists and/or invoices, then click "Count PKG".
+          Same report as the main page; when invoices are included, the Excel
+          file also gets the Origin Check sheets.
+        </p>
+        <div class="drop-zone" data-for="count">Click here to select PDF file(s)
+          <input type="file" id="input-count" accept="application/pdf" multiple />
+        </div>
+        <ul class="file-list" id="list-count"></ul>
+        <button class="run-btn" id="btn-count" disabled>Count PKG</button>
+        <div class="status" id="status-count"></div>
+        <div class="summary-box" id="summary-count"></div>
+        <a class="download-btn" id="dl-count" href="#">⬇ Download Excel Report</a>
+        <div id="results-count"></div>
+      </div>
+
+      <!-- ============ Combine PDFs (clone) ============ -->
+      <div class="panel" id="panel-combine">
+        <p class="subtitle">
+          Upload any mix of Invoice (INV_...), Packing List (PL_...) and
+          Freight (e.g. 651195.pdf) PDFs. They are grouped by invoice number
+          and merged Invoice → Packing List → Freight.
+        </p>
+        <div class="drop-zone" data-for="combine">Click here to select PDF file(s)
+          <input type="file" id="input-combine" accept="application/pdf" multiple />
+        </div>
+        <ul class="file-list" id="list-combine"></ul>
+        <button class="run-btn" id="btn-combine" disabled>Combine PDFs</button>
+        <div class="status" id="status-combine"></div>
+        <a class="download-btn" id="dl-combine" href="#">⬇ Download Combined PDF</a>
+        <div class="details-block" id="details-combine" style="display:none"></div>
+      </div>
+    </div>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+      // ---- tabs ----
+      document.querySelectorAll(".tab-btn").forEach((b) =>
+        b.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((x) => x.classList.toggle("active", x === b));
+          document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + b.dataset.tab));
+        })
+      );
+
+      // ---- file pickers (one per tab) ----
+      ["check", "count", "combine"].forEach((tab) => {
+        const zone = document.querySelector(`.drop-zone[data-for="${tab}"]`);
+        const input = $("input-" + tab);
+        zone.addEventListener("click", () => input.click());
+        input.addEventListener("change", () => {
+          const list = $("list-" + tab);
+          list.innerHTML = "";
+          Array.from(input.files).forEach((f) => {
+            const li = document.createElement("li");
+            li.textContent = f.name;
+            list.appendChild(li);
+          });
+          $("btn-" + tab).disabled = input.files.length === 0;
+          $("dl-" + tab).style.display = "none";
+          $("status-" + tab).textContent = "";
+          if ($("results-" + tab)) $("results-" + tab).innerHTML = "";
+          if ($("summary-" + tab)) $("summary-" + tab).style.display = "none";
+          if ($("details-" + tab)) $("details-" + tab).style.display = "none";
+        });
+      });
+
+      // ---- shared helpers (same as the main page) ----
+      function describeHttpError(res, raw, data) {
+        if (data && data.error) return data.error;
+        if (res.status === 502 || res.status === 504) return "The server took too long or ran out of memory. Try again.";
+        if (res.status === 413) return "Upload too large for one batch.";
+        if (!raw) return `Server returned an empty response (status ${res.status}).`;
+        return `Unexpected server response (status ${res.status}).`;
+      }
+      async function readJsonSafe(res) {
+        const raw = await res.text();
+        let data = null;
+        if (raw) { try { data = JSON.parse(raw); } catch (e) { data = null; } }
+        return { raw, data };
+      }
+      async function pollJob(jobId, statusDiv) {
+        while (true) {
+          await sleep(2000);
+          const res = await fetch(`/origin/status/${jobId}`);
+          const { raw, data } = await readJsonSafe(res);
+          if (!res.ok || !data) throw new Error(describeHttpError(res, raw, data));
+          if (data.status === "processing" || data.status === "queued") {
+            const cur = data.current_file ? ` (${data.current_file})` : "";
+            statusDiv.textContent = data.progress_total > 0 ? `Processing ${data.progress_done || 0}/${data.progress_total}${cur}...` : "Processing...";
+            continue;
+          }
+          if (data.status === "error") throw new Error(data.error || "Processing failed.");
+          if (data.status === "done") return data;
+        }
+      }
+      async function startJob(url, tab, extra) {
+        const fd = new FormData();
+        for (const f of $("input-" + tab).files) fd.append("pdfs", f);
+        if (extra) Object.entries(extra).forEach(([k, v]) => fd.append(k, v));
+        if (tab === "check" && $("input-casemark").files.length) {
+          fd.append("casemark", $("input-casemark").files[0]);
+        }
+        const res = await fetch(url, { method: "POST", body: fd });
+        const { raw, data } = await readJsonSafe(res);
+        if (!res.ok || !data) throw new Error(describeHttpError(res, raw, data));
+        return data;
+      }
+
+      // ---- casemark Excel picker ----
+      const cmInput = $("input-casemark");
+      $("cm-pick").addEventListener("click", () => cmInput.click());
+      cmInput.addEventListener("change", () => {
+        const f = cmInput.files[0];
+        $("cm-name").textContent = f ? f.name : "No file selected";
+        $("cm-clear").style.display = f ? "inline" : "none";
+      });
+      $("cm-clear").addEventListener("click", () => {
+        cmInput.value = "";
+        $("cm-name").textContent = "No file selected";
+        $("cm-clear").style.display = "none";
+      });
+
+      // ---- Check Origin ----
+      $("btn-check").addEventListener("click", async () => {
+        const btn = $("btn-check"), status = $("status-check");
+        btn.disabled = true;
+        status.textContent = "Uploading...";
+        $("results-check").innerHTML = "";
+        $("summary-check").style.display = "none";
+        $("dl-check").style.display = "none";
+        try {
+          const start = await startJob("/origin/check", "check");
+          status.textContent = `Processing 0/${start.total_files}...`;
+          const data = await pollJob(start.job_id, status);
+          status.textContent = "Done!";
+
+          const s = data.summary;
+          const countries = s.by_country.map((c) =>
+            `${esc(c.country)}: ${c.lines} line(s), qty ${c.qty.toLocaleString()}, USD ${c.amount.toLocaleString()}`).join("<br/>");
+          let sum =
+            `<strong>${s.total_lines} line(s) checked</strong> (min RVC ${data.min_rvc}%)<br/>` +
+            `<span class="badge ok">${s.ok_lines} OK</span> <span class="badge check">${s.flagged_lines} to CHECK</span><br/><br/>${countries}`;
+          if (s.casemark) {
+            const c = s.casemark;
+            sum += `<br/><br/><strong>Casemark comparison</strong> (${c.records} casemark line(s), ${c.sheets} sheet(s))<br/>` +
+              `<span class="badge ok">${c.matched} matched</span> ` +
+              `<span class="badge check">${c.origin_differs} origin differs</span> ` +
+              `<span class="badge warn">${c.qty_differs} qty differs</span> ` +
+              `<span class="badge check">${c.not_in_casemark} not in casemark</span> ` +
+              `<span class="badge warn">${c.only_in_casemark} only in casemark</span>`;
+            if (c.invoices_without_pdf.length) {
+              sum += `<br/>Casemark invoices with no PDF uploaded: ${c.invoices_without_pdf.map(esc).join(", ")}`;
+            }
+          }
+          $("summary-check").innerHTML = sum;
+          $("summary-check").style.display = "block";
+
+          const hasCm = data.has_casemark;
+          let html = "";
+          data.errors.forEach((e) => { html += `<div class="pdf-block"><h3>${esc(e.filename)}</h3><p class="err">Could not process: ${esc(e.error)}</p></div>`; });
+          if (data.rows.length) {
+            html += `<div class="table-wrap"><table><tr><th>Invoice</th><th>Order No.</th><th>Item No.</th><th>Description</th><th>Country</th>` +
+              (hasCm ? `<th>Casemark Country</th><th>Casemark Match</th>` : ``) +
+              `<th>Qty</th><th>Amount</th><th>Status</th><th>Issues</th></tr>`;
+            data.rows.forEach((r) => {
+              const cmCell = hasCm
+                ? `<td>${esc(r.cm_country)}</td><td><span class="badge ${r.cm_status === "Matched" ? "ok" : (r.cm_status === "Qty differs" ? "warn" : "check")}">${esc(r.cm_status)}</span></td>`
+                : ``;
+              html += `<tr class="${r.status === "CHECK" ? "bad" : ""}"><td>${esc(r.invoice_no)}</td><td>${esc(r.order)}</td><td>${esc(r.itemno)}</td><td>${esc(r.desc)}</td><td>${r.country ? esc(r.country) : "<em>(not found)</em>"}</td>${cmCell}<td>${r.qty}</td><td>${r.amount}</td>` +
+                `<td><span class="badge ${r.status === "OK" ? "ok" : "check"}">${r.status}</span></td><td>${esc(r.issues)}</td></tr>`;
+            });
+            html += `</table></div>`;
+          }
+          $("results-check").innerHTML = html;
+          $("dl-check").href = "/origin/download/" + data.download_id;
+          $("dl-check").style.display = "block";
+        } catch (err) {
+          status.textContent = "Error: " + err.message;
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // ---- Count PKG (clone) ----
+      $("btn-count").addEventListener("click", async () => {
+        const btn = $("btn-count"), status = $("status-count"), results = $("results-count");
+        btn.disabled = true;
+        status.textContent = "Uploading...";
+        results.innerHTML = "";
+        $("summary-count").style.display = "none";
+        $("dl-count").style.display = "none";
+        try {
+          const start = await startJob("/origin/count", "count");
+          status.textContent = `Processing 0/${start.total_files}...`;
+          const data = await pollJob(start.job_id, status);
+          status.textContent = "Done!";
+          let sum = `<strong>Totals across all files:</strong><br/>PKG: ${data.grand_total_pkg} &nbsp;|&nbsp; Net Weight: ${data.grand_total_nw} kg &nbsp;|&nbsp; Gross Weight: ${data.grand_total_gw} kg`;
+          if (data.origin_summary) {
+            sum += `<br/>Origin check: <span class="badge ok">${data.origin_summary.ok_lines} OK</span> <span class="badge check">${data.origin_summary.flagged_lines} to CHECK</span> (see the Origin Check sheet)`;
+          }
+          $("summary-count").innerHTML = sum;
+          $("summary-count").style.display = "block";
+          data.preview.forEach((pdf) => {
+            const block = document.createElement("div");
+            block.className = "pdf-block";
+            if (pdf.error) {
+              block.innerHTML = `<h3>${esc(pdf.filename)}</h3><p class="err">Could not process: ${esc(pdf.error)}</p>`;
+            } else {
+              let html = `<h3>${esc(pdf.filename)}</h3><div class="table-wrap"><table><tr><th>Item No.</th><th>Description</th><th>PKG (Count)</th><th>Total Qty</th></tr>`;
+              pdf.items.forEach((i) => { html += `<tr><td>${esc(i.itemno)}</td><td>${esc(i.desc)}</td><td>${i.pkg}</td><td>${i.qty}</td></tr>`; });
+              block.innerHTML = html + `</table></div>`;
+            }
+            results.appendChild(block);
+          });
+          $("dl-count").href = "/origin/download/" + data.download_id;
+          $("dl-count").style.display = "block";
+        } catch (err) {
+          status.textContent = "Error: " + err.message;
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // ---- Combine PDFs (clone) ----
+      $("btn-combine").addEventListener("click", async () => {
+        const btn = $("btn-combine"), status = $("status-combine"), details = $("details-combine");
+        const fd = new FormData();
+        for (const f of $("input-combine").files) fd.append("pdfs", f);
+        btn.disabled = true;
+        status.textContent = "Combining...";
+        $("dl-combine").style.display = "none";
+        details.style.display = "none";
+        try {
+          const res = await fetch("/origin/combine", { method: "POST", body: fd });
+          const { raw, data } = await readJsonSafe(res);
+          if (!res.ok || !data) throw new Error(describeHttpError(res, raw, data));
+          status.textContent = `Done! Combined ${data.invoice_count} invoice group(s).`;
+          let text = data.details.join("\n");
+          if (data.unclassified && data.unclassified.length) text += "\n\nSkipped (couldn't classify):\n" + data.unclassified.join("\n");
+          details.textContent = text;
+          details.style.display = "block";
+          $("dl-combine").href = "/origin/download_combine/" + data.download_id;
+          $("dl-combine").style.display = "block";
+        } catch (err) {
+          status.textContent = "Error: " + err.message;
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
